@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-profile-editor
+      name: '@fly206/dsh-profile-editor'

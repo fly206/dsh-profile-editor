@@ -1,0 +1,57 @@
+{
+  "name": "@fly206/dsh-profile-editor",
+  "version": "1.0.0",
+  "description": "In-app Config Editor panel for editing the current DSH profile cordis.patch.yml with YAML validation and safe restart.",
+  "type": "module",
+  "license": "MIT",
+  "author": "fly206",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs/DETAIL.md",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.4.0-alpha.1"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "config",
+    "profile",
+    "yaml",
+    "cordis"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fly206/dsh-profile-editor.git"
+  },
+  "homepage": "https://github.com/fly206/dsh-profile-editor#readme"
+}

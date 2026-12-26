@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "Config editor",
+    "description": "Edit the current profile cordis.patch.yml inside DSH with YAML syntax validation, atomic save, and optional supervised-safe restart.",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "Config Editor",
+  "title": "cordis.patch.yml",
+  "subtitle": "Edit the current profile's patch file directly",
+  "reset": "Reset",
+  "undo": "Undo",
+  "save": "Save",
+  "restart": "Restart",
+  "loading": "Loading configuration…",
+  "saved": "Saved",
+  "saveFailed": "Save failed",
+  "restartScheduled": "Restart scheduled",
+  "restartFailed": "Restart failed",
+  "confirmRestart": "Restart DSH with the current launch arguments? Unsaved edits will not be written.",
+  "dirty": "Unsaved",
+  "readOnly": "Read only",
+  "loadFailed": "Load failed",
+  "pathLabel": "File"
+}

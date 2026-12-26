@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "配置文件编辑器",
+    "description": "在 DSH 内直接编辑当前 profile 的 cordis.patch.yml，支持 YAML 语法校验、原子写入保存与重启。",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "配置编辑",
+  "title": "cordis.patch.yml",
+  "subtitle": "直接编辑当前 profile 的 patch 文件",
+  "reset": "重置",
+  "undo": "撤销",
+  "save": "保存",
+  "restart": "重启",
+  "loading": "正在读取配置…",
+  "saved": "已保存",
+  "saveFailed": "保存失败",
+  "restartScheduled": "已安排重启",
+  "restartFailed": "重启失败",
+  "confirmRestart": "确定用当前启动参数重启 DSH？未保存的修改不会写入。",
+  "dirty": "未保存",
+  "readOnly": "只读",
+  "loadFailed": "读取失败",
+  "pathLabel": "文件"
+}
