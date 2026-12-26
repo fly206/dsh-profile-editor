@@ -10,7 +10,7 @@
 # 从 GitHub 安装
 dsh plugin --profile web add github:fly206/dsh-profile-editor
 
-# 或从 npm 安装（发布到 npm 后）
+# 或从 npm 安装
 dsh plugin --profile web add @fly206/dsh-profile-editor
 ```
 
