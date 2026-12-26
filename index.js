@@ -22,6 +22,7 @@ import { tmpdir, homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import inspector from 'node:inspector'
 import { createRequire } from 'node:module'
+import { collectLocalIpSet, createDeviceListTracker, decideAccess } from './lib/access.js'
 
 const require = createRequire(import.meta.url)
 
@@ -56,49 +57,6 @@ function requestDebug(request) {
   }
 }
 
-export function trustedRequest(request, method) {
-  const host = request.headers.host
-  const origin = request.headers.origin
-  const site = request.headers['sec-fetch-site']
-  const address = request.socket?.remoteAddress
-  const isLoopback = address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
-
-  // Explicit cross-site is always refused.
-  if (site === 'cross-site') return false
-  // Desktop's document proxy strips host/origin on a loopback socket.
-  if (isLoopback && host === undefined && origin === undefined) return true
-
-  // GET /read returns cordis.patch.yml in full: if a user wrote plaintext API keys
-  // into it (instead of apiKeyEnv), those values would leak. So /read requires a
-  // genuine same-origin browser context (or loopback local tools with Host), never
-  // an unauthenticated request from a remote non-browser client.
-  if (method === 'GET') {
-    if (host === undefined) return false
-    if (origin !== undefined) {
-      try {
-        const parsed = new URL(origin)
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
-        if (parsed.host !== host) return false
-      } catch {
-        return false
-      }
-    }
-    return site === 'same-origin' || (isLoopback && site === undefined && origin === undefined)
-  }
-
-  // Mutating operations (save / restart) require a genuine same-origin page:
-  // a real browser POST always carries Origin == Host; a foreign page cannot
-  // forge ours, and a JSON POST cross-origin would be stopped by preflight.
-  if (host === undefined) return false
-  if (origin === undefined) return false
-  try {
-    const parsed = new URL(origin)
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
-    return parsed.host === host
-  } catch {
-    return false
-  }
-}
 
 // ---- restart safety gates ----
 
@@ -281,17 +239,38 @@ function patchPath() {
 export function apply(ctx) {
   const disposers = []
 
-  ctx.inject(['webServer'], (scope) => {
+  ctx.inject(['webServer', 'deviceHub'], (scope) => {
     const web = scope.webServer
+    const deviceHub = scope.deviceHub
+    const tracker = createDeviceListTracker((listener) => deviceHub.observeDirectory(listener))
+    disposers.push(() => tracker.dispose())
+
+    const allowAccess = (request, response, peer) => {
+      const decision = decideAccess({
+        request, peer, localIps: collectLocalIpSet(), deviceHub, tracker,
+      })
+      if (!decision.allowed) {
+        sendJson(response, decision.status ?? 403, {
+          ok: false,
+          error: decision.reason === 'device-list-not-ready'
+            ? '设备列表尚未就绪，请稍后重试'
+            : '当前设备未授权修改配置（仅允许本机设备或「远程连接」列表内已配对设备）',
+          code: decision.reason,
+        })
+        return false
+      }
+      return true
+    }
 
     const reg = (route) => disposers.push(web.register(route))
 
     reg({
       kind: 'exact',
       path: API.read,
-      handler: (request, response) => {
+      auth: 'required',
+      handler: (request, response, peer) => {
         if (request.method !== 'GET') { response.writeHead(405, { allow: 'GET' }); response.end(); return }
-        if (!trustedRequest(request, 'GET')) { sendJson(response, 403, { ok: false, error: 'untrusted request', debug: requestDebug(request) }); return }
+        if (!allowAccess(request, response, peer)) return
         const path = patchPath()
         if (path === null) { sendJson(response, 500, { ok: false, error: 'DSH_PROFILE_DIR is not set' }); return }
         try {
@@ -306,9 +285,10 @@ export function apply(ctx) {
     reg({
       kind: 'exact',
       path: API.save,
-      handler: (request, response) => {
+      auth: 'required',
+      handler: (request, response, peer) => {
         if (request.method !== 'POST') { response.writeHead(405, { allow: 'POST' }); response.end(); return }
-        if (!trustedRequest(request, 'POST')) { sendJson(response, 403, { ok: false, error: 'untrusted request', debug: requestDebug(request) }); return }
+        if (!allowAccess(request, response, peer)) return
         const path = patchPath()
         if (path === null) { sendJson(response, 500, { ok: false, error: 'DSH_PROFILE_DIR is not set' }); return }
         let raw = ''
@@ -337,9 +317,10 @@ export function apply(ctx) {
     reg({
       kind: 'exact',
       path: API.restart,
-      handler: (request, response) => {
+      auth: 'required',
+      handler: (request, response, peer) => {
         if (request.method !== 'POST') { response.writeHead(405, { allow: 'POST' }); response.end(); return }
-        if (!trustedRequest(request, 'POST')) { sendJson(response, 403, { ok: false, error: 'untrusted request', debug: requestDebug(request) }); return }
+        if (!allowAccess(request, response, peer)) return
         if (detectedSupervisor() !== null) { sendJson(response, 403, { ok: false, error: '进程受 supervisor 管理，重启已禁用' }); return }
         if (detectedDebugger() !== null) { sendJson(response, 403, { ok: false, error: '调试器占用，重启已禁用' }); return }
         try {

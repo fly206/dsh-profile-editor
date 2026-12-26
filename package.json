@@ -1,6 +1,6 @@
 {
   "name": "@fly206/dsh-profile-editor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "In-app Config Editor panel for editing the current DSH profile cordis.patch.yml with YAML validation and safe restart.",
   "type": "module",
   "license": "MIT",
@@ -16,6 +16,7 @@
   "files": [
     "index.js",
     "client.js",
+    "lib",
     "cordis.patch.yml",
     "locale/*.json",
     "docs/DETAIL.md",
